@@ -364,10 +364,10 @@ def _synthesis_style_instructions(detail_level: DetailLevel) -> str:
         return "STYLE (BRIEF): Write 2–3 direct sentences answering the question with zero intro or outro filler."
     if detail_level == "detailed":
         return (
-            "STYLE (DETAILED): Produce a comprehensive, well-structured technical guide using short paragraphs and bullet points "
-            "separated by blank lines covering: (a) Core Architecture & Mechanism, (b) Configuration / CLI Examples (include exact "
-            "fenced ```yaml or ```bash snippets ONLY when present in <context>), and (c) Operational Caveats & Troubleshooting steps "
-            "explicitly supported by <context>. Do not repeat points across sections."
+            "STYLE (DETAILED): Produce a thorough, deeply detailed technical walkthrough (250–500 words when <context> supports it) "
+            "organized with Markdown ### headings and bullet points separated by blank lines. Extract ALL relevant details, parameters, "
+            "CLI flags, exact fenced ```yaml or ```bash examples, and operational failure/recovery behaviors present in <context>. "
+            "End every prose paragraph and bullet block with [S#] citations."
         )
     return (
         "STYLE (STANDARD): Write a clear, structured technical explanation (2–4 short paragraphs or bullet blocks separated by blank lines) "
