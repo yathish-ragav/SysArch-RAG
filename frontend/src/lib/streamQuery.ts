@@ -1,6 +1,6 @@
 import type { DetailLevel, RAGResponse, ServiceFilter, StreamEvent, TraceStep } from "@/types/rag";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function getOrCreateSessionId(): string {
   if (typeof window === "undefined") return "ssr-session";
