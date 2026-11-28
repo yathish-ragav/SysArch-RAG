@@ -173,7 +173,7 @@ def _build_keys(
     corpus_ver: str,
     detail_level: str = "standard",
 ) -> tuple[str, str]:
-    scope = f"{corpus_ver}:{settings.SYNTHESIS_MODEL}:{service_filter or 'all'}:{detail_level}"
+    scope = f"v2:{corpus_ver}:{settings.SYNTHESIS_MODEL}:{service_filter or 'all'}:{detail_level}"
     norm = _normalize_query(query)
     exact_hash = hashlib.sha256(f"{scope}:{norm}".encode()).hexdigest()
     return f"sysarch:l1:{exact_hash}", scope
