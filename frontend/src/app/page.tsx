@@ -22,6 +22,7 @@ const SAMPLE_QUERIES = [
   "How does etcd Raft leader election prevent split-brain during network partitions?",
   "How do I configure Pod Topology Spread Constraints with maxSkew in Kubernetes?",
   "How does Amazon EKS Pod Identity differ from IRSA for IAM role assumption?",
+  "What is Amazon EKS and how does its control plane work?",
 ];
 
 const HISTORY_STORAGE_KEY = "sysarch_query_history_v1";

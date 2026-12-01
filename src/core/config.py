@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     RERANK_MODEL: str = "rerank-v3.5"
     SYNTHESIS_MODEL: str = "openai/gpt-oss-120b"
     GRADER_MODEL: str = "openai/gpt-oss-20b"
-    RERANK_SCORE_THRESHOLD: float = 0.65
+    RERANK_SCORE_THRESHOLD: float = 0.35
     MAX_RETRIES: int = 2
 
 

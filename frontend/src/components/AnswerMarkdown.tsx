@@ -86,6 +86,15 @@ export function AnswerMarkdown({ answer, onSelectCitation }: Props) {
           return <CodeBlock key={i} lang={lang} code={code} />;
         }
 
+        if (/^#{1,3}\s+/.test(trimmed) && !trimmed.includes("\n")) {
+          const headingText = trimmed.replace(/^#{1,3}\s+/, "");
+          return (
+            <h3 key={i} className="pt-2 text-sm font-semibold tracking-tight text-sky-300 border-b border-zinc-800/70 pb-1">
+              <InlineText text={headingText} onSelectCitation={onSelectCitation} />
+            </h3>
+          );
+        }
+
         const lines = trimmed.split("\n").filter((l) => l.trim());
         const isBulletList = lines.every((l) => /^[-*]\s+/.test(l.trim()));
         if (isBulletList) {
