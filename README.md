@@ -9,7 +9,7 @@
 ![Demo](https://img.shields.io/badge/DEMO-LIVE-2ea44f?style=for-the-badge) ![LangGraph](https://img.shields.io/badge/LANGGRAPH-CYCLIC_CRAG-1d76db?style=for-the-badge&logo=langchain&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/QDRANT-HYBRID_RRF-e5a50a?style=for-the-badge&logo=qdrant&logoColor=white) ![Cohere](https://img.shields.io/badge/COHERE-RERANK_V3.5-ea580c?style=for-the-badge)
 
-[Live demo](https://sysarch-rag.vercel.app) · [API docs](https://sysarch-rag-production.up.railway.app/docs) · [System architecture](#architecture) · [Tech stack](#technology-stack) · [Quickstart](#getting-started)
+[Live demo](https://sys-arch-rag.vercel.app) · [API docs](https://sysarch-rag-production.up.railway.app/docs) · [System architecture](#architecture) · [Tech stack](#technology-stack) · [Quickstart](#getting-started)
 
 </div>
 
