@@ -31,6 +31,18 @@ jobs:
     needs: unit-tests
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+      LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGCHAIN_TRACING_V2: "false"
+      QDRANT_URL: http://localhost:6333
+      QDRANT_COLLECTION: sysarch_ci_docs
+      REDIS_URL: redis://localhost:6379
+      DENSE_EMBEDDING_PROVIDER: local
     services:
       qdrant:
         image: qdrant/qdrant:v1.13.4
@@ -41,20 +53,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
       - run: uv sync --frozen
       - name: Verify required secrets
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
         run: |
-          if [ -z "$GROQ_API_KEY" ] || [ -z "$COHERE_API_KEY" ]; then
-            echo "ERROR: Missing GROQ_API_KEY or COHERE_API_KEY in repository secrets."
-            exit 1
-          fi
+          for key in GROQ_API_KEY COHERE_API_KEY LANGCHAIN_API_KEY LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY; do
+            if [ -z "${!key}" ]; then
+              echo "ERROR: Missing repository secret $key"
+              exit 1
+            fi
+          done
+      - name: Wait for isolated Qdrant
+        run: curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 3 http://localhost:6333/readyz
+      - name: Fetch evaluation corpus
+        run: uv run --frozen --no-sync python scripts/fetch_docs.py
+      - name: Index isolated evaluation corpus
+        run: uv run --frozen --no-sync python -m src.ingestion.indexer
       - name: Run RAGAS Quality Gate
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
-          QDRANT_URL: http://localhost:6333
-          REDIS_URL: redis://localhost:6379
-        run: uv run python -m src.evaluation.run_ragas
+        run: uv run --frozen --no-sync python -m src.evaluation.run_ragas --enforce-gate --report data/ci_eval_report.json
+      - name: Upload RAGAS report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragas-evaluation-report
+          path: data/ci_eval_report.json
+          if-no-files-found: warn
