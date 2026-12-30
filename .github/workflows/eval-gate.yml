@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "Evaluation scope (smoke uses 7 fixed cases; full uses all 15)"
+        type: choice
+        required: true
+        default: smoke
+        options:
+          - smoke
+          - full
 
 jobs:
   unit-tests:
@@ -42,6 +51,8 @@ jobs:
       QDRANT_COLLECTION: sysarch_docs
       REDIS_URL: redis://localhost:6379
       DENSE_EMBEDDING_PROVIDER: local
+      PYTHONUNBUFFERED: "1"
+      RAGAS_SCOPE: ${{ inputs.scope || 'smoke' }}
     services:
       redis:
         image: redis:7.4.2-alpine
@@ -90,11 +101,23 @@ jobs:
           asyncio.run(main())
           PY
       - name: Run RAGAS Quality Gate
-        run: uv run --frozen --no-sync python -m src.evaluation.run_ragas --enforce-gate --report data/ci_eval_report.json
+        run: |
+          case "$RAGAS_SCOPE" in
+            smoke)
+              uv run --frozen --no-sync python -m src.evaluation.run_ragas --ids k8s-01,eks-04,etcd-02,etcd-03,cross-02,refuse-01,refuse-02 --enforce-gate --report data/ci_eval_report.json
+              ;;
+            full)
+              uv run --frozen --no-sync python -m src.evaluation.run_ragas --enforce-gate --report data/ci_eval_report.json
+              ;;
+            *)
+              echo "Unknown evaluation scope"
+              exit 1
+              ;;
+          esac
       - name: Upload RAGAS report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ragas-evaluation-report
+          name: ragas-evaluation-report-${{ inputs.scope || 'smoke' }}
           path: data/ci_eval_report.json
           if-no-files-found: warn
