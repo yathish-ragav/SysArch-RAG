@@ -113,9 +113,14 @@ def _verify_claim_grounding(
         if fence_match:
             raw_items.append(("fence", fenced_blocks[int(fence_match.group(1))]))
             continue
-        if stripped.startswith("#"):
-            raw_items.append(("heading", stripped))
-            continue
+        if re.match(r"^#{1,6}\s", stripped):
+            heading, _, remainder = stripped.partition("\n")
+            raw_items.append(("heading", heading))
+            stripped = remainder.strip()
+            if not stripped:
+                continue
+        # Normalize the model's equivalent Unicode citation brackets before validation.
+        stripped = re.sub(r"【\s*S(\d+)\s*】", r"[S\1]", stripped)
         block_ids = _extract_valid_ids(stripped, source_map)
         if not block_ids:
             continue
@@ -454,6 +459,28 @@ async def synthesize_answer_node(state: GraphState) -> GraphState:
         }
 
     verified_answer, valid_ids = _verify_claim_grounding(raw_answer, source_map)
+    if not verified_answer or not valid_ids:
+        logger.warning("Synthesis grounding rejected the first answer; attempting one repair")
+        try:
+            repaired = await _synthesis_llm().ainvoke(
+                [
+                    SystemMessage(
+                        content=sys_msg + " Your previous response did not pass citation verification. "
+                        "Write a concise answer using only the supplied context. "
+                        "Every factual paragraph must end with an exact source ID from the context, "
+                        "for example [S1]. Do not add unsupported claims. If the context is "
+                        "insufficient, state that without inventing a citation."
+                    ),
+                    HumanMessage(
+                        content=f"<question>{_sanitize_xml(state['query'])}</question>\n\n<context>\n{formatted_ctx}\n</context>"
+                    ),
+                ]
+            )
+            verified_answer, valid_ids = _verify_claim_grounding(
+                str(repaired.content).strip(), source_map
+            )
+        except Exception:
+            logger.warning("Synthesis repair failed; preserving conservative refusal")
     if not verified_answer or not valid_ids:
         return {
             "final_answer": REFUSAL_TEXT,

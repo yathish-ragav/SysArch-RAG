@@ -327,11 +327,24 @@ async def run_evaluation(
 
         print(f"  {k:<20}: {v:.4f} (target >= {t:.2f}) [{'PASS' if ok else 'FAIL'}]")
 
-    if enforce_gate and any(
-        math.isnan(summary["metrics"].get(k, 0.0)) or summary["metrics"].get(k, 0.0) < t
-        for k, t in THRESHOLDS.items()
-    ):
-        return 1
+    if enforce_gate:
+        complete = len(results) == len(raw_items) and bool(answerable)
+        metric_names = ("faithfulness", "context_recall", "context_precision")
+        complete = complete and all(
+            isinstance(case.get("ragas", {}).get(metric), (int, float))
+            and math.isfinite(case["ragas"][metric])
+            for case in answerable
+            for metric in metric_names
+        )
+        if not complete:
+            print("QUALITY GATE FAIL: incomplete evaluation or missing judge scores.")
+            return 1
+        if any(
+            not math.isfinite(summary["metrics"].get(k, 0.0))
+            or summary["metrics"].get(k, 0.0) < t
+            for k, t in THRESHOLDS.items()
+        ):
+            return 1
 
     return 0
 

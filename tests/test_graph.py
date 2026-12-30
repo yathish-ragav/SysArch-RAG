@@ -471,3 +471,49 @@ async def test_rate_limit_and_daily_cap_fail_closed_when_redis_down(monkeypatch)
     with pytest.raises(HTTPException) as exc_daily:
         await api_main._enforce_daily_cap()
     assert exc_daily.value.status_code == 429
+
+
+def test_grounding_preserves_cited_body_after_heading_without_blank_line():
+    chunk = _chunk("a")
+    answer, ids = nodes._verify_claim_grounding(
+        "### Logging\nEKS stores logs in an S3 bucket [S1].", {"S1": chunk}
+    )
+    assert "EKS stores logs" in answer
+    assert ids == ["S1"]
+
+
+@pytest.mark.parametrize("second, expected_refused", [
+    ("EKS stores logs in an S3 bucket [S1].", False),
+    ("Unsupported response without any citation.", True),
+])
+async def test_synthesis_citation_repair_is_bounded(monkeypatch, second, expected_refused):
+    class FakeLLM:
+        calls = 0
+        async def ainvoke(self, _messages):
+            self.calls += 1
+            return AIMessage(content="Uncited response." if self.calls == 1 else second)
+
+    llm = FakeLLM()
+    monkeypatch.setattr(nodes, "_synthesis_llm", lambda: llm)
+    out = await nodes.synthesize_answer_node({
+        "query": "Where does EKS store logs?",
+        "reranked_chunks": [_chunk("a")],
+        "grade_result": GradeResult(is_sufficient=True, confidence=0.95, reasoning="Matched"),
+    })
+    assert llm.calls == 2
+    assert out["refused"] is expected_refused
+    assert bool(out["citations"]) is not expected_refused
+
+
+def test_grounding_normalizes_unicode_source_citations():
+    answer, ids = nodes._verify_claim_grounding(
+        "EKS stores logs in an S3 bucket【S1】.", {"S1": _chunk("a")}
+    )
+    assert "[S1]" in answer
+    assert ids == ["S1"]
+
+    answer, ids = nodes._verify_claim_grounding(
+        "EKS stores logs in an S3 bucket【S9】.", {"S1": _chunk("a")}
+    )
+    assert answer == ""
+    assert ids == []
