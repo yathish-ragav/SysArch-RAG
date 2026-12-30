@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,6 +42,9 @@ class Settings(BaseSettings):
     LANGFUSE_HOST: str = "https://langfuse.com"
 
     # Model & Retrieval Thresholds
+    DENSE_EMBEDDING_PROVIDER: Literal["local", "cloudflare"] = "local"
+    CLOUDFLARE_ACCOUNT_ID: str | None = None
+    CLOUDFLARE_API_TOKEN: str | None = None
     DENSE_MODEL: str = "BAAI/bge-base-en-v1.5"
     SPARSE_MODEL: str = "Qdrant/bm25"
     RERANK_MODEL: str = "rerank-v3.5"
