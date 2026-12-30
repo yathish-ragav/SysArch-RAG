@@ -26,11 +26,13 @@ from src.core.observability import flush_langfuse, get_langfuse_run_config
 from src.core.schemas import QueryRequest, RAGResponse, TraceStep
 from src.graph.workflow import rag_graph
 from src.retrieval.hybrid_search import (
+    RemoteEmbeddingUnavailable,
     close_qdrant_client,
     embed_query_async,
     get_dense_model,
     get_qdrant_client,
     get_sparse_model,
+    validate_dense_provider,
 )
 from src.retrieval.reranker import close_cohere_client
 
@@ -248,8 +250,13 @@ def _initial_state(req: QueryRequest) -> dict:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    await asyncio.to_thread(lambda: (get_dense_model(), get_sparse_model()))
-    await embed_query_async("warmup")
+    validate_dense_provider()
+    if settings.DENSE_EMBEDDING_PROVIDER == "cloudflare":
+        # Keep the dense model out of the constrained production process.
+        await asyncio.to_thread(get_sparse_model)
+    else:
+        await asyncio.to_thread(lambda: (get_dense_model(), get_sparse_model()))
+        await embed_query_async("warmup")
     await ensure_semantic_cache_collection()
     yield
     await close_cohere_client()
@@ -332,6 +339,11 @@ class BodySizeLimitMiddleware:
 
 
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BYTES)
+
+
+@app.exception_handler(RemoteEmbeddingUnavailable)
+async def remote_embedding_error(_request: Request, _exc: RemoteEmbeddingUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "Embedding service temporarily unavailable."})
 
 
 @app.exception_handler(Exception)
